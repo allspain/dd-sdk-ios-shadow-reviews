@@ -175,6 +175,42 @@ class LogSanitizerTests: XCTestCase {
         }
     }
 
+    func testWhenAttributeValueExceeds25600Characters_itIsTruncated() {
+        let longValue = String(repeating: "a", count: 25_601)
+        let log = LogEvent.mockWith(
+            attributes: .mockWith(userAttributes: ["key": longValue])
+        )
+
+        let sanitized = LogEventSanitizer().sanitize(log: log)
+
+        let value = sanitized.attributes.userAttributes["key"] as? String
+        XCTAssertEqual(value?.count, 25_600)
+    }
+
+    func testWhenNSStringAttributeValueExceeds25600Characters_itIsTruncated() {
+        let longValue = AnyEncodable(NSString(string: String(repeating: "a", count: 25_601)))
+        let log = LogEvent.mockWith(
+            attributes: .mockWith(userAttributes: ["key": longValue])
+        )
+
+        let sanitized = LogEventSanitizer().sanitize(log: log)
+
+        let value = sanitized.attributes.userAttributes["key"] as? String
+        XCTAssertEqual(value?.count, 25_600)
+    }
+
+    func testWhenAttributeValueIsWithinLimit_itIsNotModified() {
+        let value = String(repeating: "a", count: 25_600)
+        let log = LogEvent.mockWith(
+            attributes: .mockWith(userAttributes: ["key": value])
+        )
+
+        let sanitized = LogEventSanitizer().sanitize(log: log)
+
+        let result = sanitized.attributes.userAttributes["key"] as? String
+        XCTAssertEqual(result?.count, 25_600)
+    }
+
     // MARK: - Tags sanitization
 
     func testWhenTagHasUpperCasedCharacters_itGetsLowerCased() {
