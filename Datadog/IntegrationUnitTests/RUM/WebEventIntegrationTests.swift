@@ -53,6 +53,8 @@ class WebEventIntegrationTests: XCTestCase {
             $0.uuidGenerator = RUMUUIDGeneratorMock(uuid: randomUUID)
         }, in: core)
 
+        let anonymousId = try XCTUnwrap(core.context.userInfo?.anonymousId)
+
         let body = """
         {
           "eventType": "view",
@@ -168,6 +170,9 @@ class WebEventIntegrationTests: XCTestCase {
               "document_version": 2,
               "drift": 0,
               "format_version": 2
+            },
+            "usr": {
+              "anonymous_id": "\(anonymousId)"
             }
         }
         """

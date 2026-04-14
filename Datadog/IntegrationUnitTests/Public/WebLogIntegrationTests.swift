@@ -98,6 +98,8 @@ class WebLogIntegrationTests: XCTestCase {
             $0.uuidGenerator = RUMUUIDGeneratorMock(uuid: randomUUID)
         }, in: core)
 
+        let anonymousId = try XCTUnwrap(core.context.userInfo?.anonymousId)
+
         let body = """
         {
             "eventType": "log",
@@ -136,6 +138,9 @@ class WebLogIntegrationTests: XCTestCase {
                 "referrer": "",
                 "url": "https://datadoghq.dev/browser-sdk-test-playground"
             },
+            "usr": {
+                "anonymous_id": "\(anonymousId)"
+            }
         }
         """
         )
