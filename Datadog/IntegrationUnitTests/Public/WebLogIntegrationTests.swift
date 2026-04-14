@@ -93,10 +93,15 @@ class WebLogIntegrationTests: XCTestCase {
         let randomApplicationID: String = .mockRandom()
         let randomUUID: RUMUUID = .mockRandom()
 
+        let fakeAnonymousId: String = .mockRandom()
         Logs.enable(in: core)
         RUM.enable(with: .mockWith(applicationID: randomApplicationID) {
             $0.uuidGenerator = RUMUUIDGeneratorMock(uuid: randomUUID)
+            $0.trackAnonymousUser = false
         }, in: core)
+        var ctx = core.context
+        ctx.userInfo = UserInfo(anonymousId: fakeAnonymousId)
+        core.context = ctx
 
         let body = """
         {
@@ -136,6 +141,9 @@ class WebLogIntegrationTests: XCTestCase {
                 "referrer": "",
                 "url": "https://datadoghq.dev/browser-sdk-test-playground"
             },
+            "usr": {
+                "anonymous_id": "\(fakeAnonymousId)"
+            }
         }
         """
         )

@@ -49,9 +49,14 @@ class WebEventIntegrationTests: XCTestCase {
         let randomApplicationID: String = .mockRandom()
         let randomUUID: RUMUUID = .mockRandom()
 
+        let fakeAnonymousId: String = .mockRandom()
         RUM.enable(with: .mockWith(applicationID: randomApplicationID) {
             $0.uuidGenerator = RUMUUIDGeneratorMock(uuid: randomUUID)
+            $0.trackAnonymousUser = false
         }, in: core)
+        var ctx = core.context
+        ctx.userInfo = UserInfo(anonymousId: fakeAnonymousId)
+        core.context = ctx
 
         let body = """
         {
@@ -168,6 +173,9 @@ class WebEventIntegrationTests: XCTestCase {
               "document_version": 2,
               "drift": 0,
               "format_version": 2
+            },
+            "usr": {
+              "anonymous_id": "\(fakeAnonymousId)"
             }
         }
         """
