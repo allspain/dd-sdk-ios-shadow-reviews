@@ -11,10 +11,13 @@ public struct AttributesSanitizer {
     public struct Constraints {
         /// Maximum number of nested levels in attribute name. E.g. `person.address.street` has 3 levels.
         /// If attribute name exceeds this number, extra levels are escaped by using `_` character (`one.two.(...).nine.ten_eleven_twelve`).
-        public static let maxNestedLevelsInAttributeName: Int = 10
+        public static let maxNestedLevelsInAttributeName: Int = 20
         /// Maximum number of attributes in log.
         /// If this number is exceeded, extra attributes will be ignored.
-        public static let maxNumberOfAttributes: Int = 128
+        public static let maxNumberOfAttributes: Int = 256
+        /// Maximum length of a string attribute value.
+        /// Values exceeding this will be truncated. This matches the backend hard limit, anything beyond 25,600 chars is discarded server-side regardless of facet status.
+        public static let maxAttributeValueLength: Int = 25_600
     }
 
     let featureName: String
@@ -28,11 +31,11 @@ public struct AttributesSanitizer {
     /// Attribute keys can only have `Constants.maxNestedLevelsInAttributeName` levels.
     /// Extra levels are escaped with "_", e.g.:
     ///
-    ///     one.two.three.four.five.six.seven.eight.nine.ten.eleven
+    ///     a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u
     ///
     /// becomes:
     ///
-    ///     one.two.three.four.five.six.seven.eight_nine_ten_eleven
+    ///     a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t_u
     ///
     public func sanitizeKeys<Value>(for attributes: [String: Value], prefixLevels: Int = 0) -> [String: Value] {
         let sanitizedAttributes: [(String, Value)] = attributes.map { key, value in
@@ -63,6 +66,25 @@ public struct AttributesSanitizer {
             }
         }
         return sanitized
+    }
+
+    // MARK: - Attribute values sanitization
+
+    /// Truncates string attribute values exceeding `Constraints.maxAttributeValueLength`.
+    public func sanitizeValues(for attributes: [String: Encodable]) -> [String: Encodable] {
+        return Dictionary(uniqueKeysWithValues: attributes.map { key, value in
+            let stringValue = (value as? String) ?? (value as? NSString).map(String.init)
+            guard let string = stringValue, string.count > Constraints.maxAttributeValueLength else {
+                return (key, value)
+            }
+            DD.logger.warn(
+                """
+                \(featureName) attribute '\(key)' value was truncated from \(string.count) to \
+                \(Constraints.maxAttributeValueLength) characters to match Datadog constraints.
+                """
+            )
+            return (key, String(string.prefix(Constraints.maxAttributeValueLength)))
+        })
     }
 
     // MARK: - Attributes count limitting
