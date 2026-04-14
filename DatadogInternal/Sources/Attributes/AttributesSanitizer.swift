@@ -14,7 +14,10 @@ public struct AttributesSanitizer {
         public static let maxNestedLevelsInAttributeName: Int = 10
         /// Maximum number of attributes in log.
         /// If this number is exceeded, extra attributes will be ignored.
-        public static let maxNumberOfAttributes: Int = 128
+        public static let maxNumberOfAttributes: Int = 256
+        /// Maximum length of a string attribute value.
+        /// Values exceeding this will be truncated. This matches the backend hard limit, anything beyond 25,600 chars is discarded server-side regardless of facet status.
+        public static let maxAttributeValueLength: Int = 25_600
     }
 
     let featureName: String
@@ -63,6 +66,25 @@ public struct AttributesSanitizer {
             }
         }
         return sanitized
+    }
+
+    // MARK: - Attribute values sanitization
+
+    /// Truncates string attribute values exceeding `Constraints.maxAttributeValueLength`.
+    public func sanitizeValues(for attributes: [String: Encodable]) -> [String: Encodable] {
+        return Dictionary(uniqueKeysWithValues: attributes.map { key, value in
+            guard let string = value.dd.decode(String.self),
+                  string.count > Constraints.maxAttributeValueLength else {
+                return (key, value)
+            }
+            DD.logger.warn(
+                """
+                \(featureName) attribute '\(key)' value was truncated from \(string.count) to \
+                \(Constraints.maxAttributeValueLength) characters to match Datadog constraints.
+                """
+            )
+            return (key, String(string.prefix(Constraints.maxAttributeValueLength)))
+        })
     }
 
     // MARK: - Attributes count limitting
