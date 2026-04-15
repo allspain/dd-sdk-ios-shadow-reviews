@@ -123,6 +123,15 @@ internal final class WebViewEventReceiver: FeatureMessageReceiver {
                 event["_dd"] = dd
             }
 
+            // Add native anonymous_id to the event's usr object if not already present
+            if let anonymousId = context.userInfo?.anonymousId {
+                var usr = event["usr"] as? JSON ?? [:]
+                if usr["anonymous_id"] == nil {
+                    usr["anonymous_id"] = anonymousId
+                    event["usr"] = usr
+                }
+            }
+
             writer.write(value: AnyEncodable(event))
         }
     }
