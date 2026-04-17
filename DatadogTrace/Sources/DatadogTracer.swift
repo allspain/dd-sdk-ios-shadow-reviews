@@ -35,6 +35,11 @@ internal final class DatadogTracer: OTTracer, OpenTelemetryApi.Tracer {
     /// Creates span events.
     let spanEventBuilder: SpanEventBuilder
 
+    /// Optional callback invoked when any span finishes, regardless of sampling.
+    /// Set by `Trace.enableOrThrow()` when client-side stats is enabled.
+    @ReadWriteLock
+    var onSpanFinished: ((SpanSnapshot) -> Void)?
+
     // MARK: - Initialization
 
     convenience init(
@@ -187,6 +192,11 @@ internal final class DatadogTracer: OTTracer, OpenTelemetryApi.Tracer {
             }
         )
     }
+    /// Forwards a finished span's snapshot to the registered callback (if any).
+    internal func notifySpanFinished(snapshot: SpanSnapshot) {
+        onSpanFinished?(snapshot)
+    }
+
     // MARK: - OpenTelemetry
 
     func spanBuilder(spanName: String) -> OpenTelemetryApi.SpanBuilder {
