@@ -53,8 +53,12 @@ public enum Trace {
                 guard let core = core else {
                     return
                 }
-                core.scope(for: ClientStatsFeature.self).eventWriteContext { _, writer in
-                    writer.write(value: snapshot)
+                core.scope(for: ClientStatsFeature.self).eventWriteContext { context, writer in
+                    var resolved = snapshot
+                    if resolved.service.isEmpty {
+                        resolved.service = context.service
+                    }
+                    writer.write(value: resolved)
                 }
             }
         }

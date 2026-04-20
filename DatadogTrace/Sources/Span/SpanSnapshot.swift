@@ -18,7 +18,7 @@ internal struct SpanSnapshot: Encodable, Sendable {
     let traceID: TraceID
     let spanID: SpanID
     let parentSpanID: SpanID?
-    let service: String
+    var service: String
     let operationName: String
     let resource: String
     let spanKind: String?
