@@ -130,8 +130,10 @@ internal final class DDSpan: OTSpan {
             activity.leave()
         }
 
-        let snapshot = createSnapshot(finishTime: time)
-        ddTracer.notifySpanFinished(snapshot: snapshot)
+        if ddTracer.onSpanFinished != nil {
+            let snapshot = createSnapshot(finishTime: time)
+            ddTracer.notifySpanFinished(snapshot: snapshot)
+        }
 
         if self.ddContext.samplingDecision.samplingPriority.isKept {
             sendSpan(finishTime: time)
