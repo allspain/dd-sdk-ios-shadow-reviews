@@ -9,7 +9,6 @@ import DatadogInternal
 import UIKit
 
 internal final class RUMFeature: DatadogRemoteFeature {
-    static let name = "rum"
 
     let requestBuilder: FeatureRequestBuilder
 
@@ -272,7 +271,8 @@ internal final class RUMFeature: DatadogRemoteFeature {
                 featureScope: featureScope,
                 dateProvider: configuration.dateProvider,
                 commandSubscriber: monitor,
-                viewCache: dependencies.viewCache
+                viewCache: dependencies.viewCache,
+                firstPartyHostSamplingRate: configuration.urlSessionTracking?.firstPartyHostsTracing?.sampleRate
             ),
             CrashReportReceiver(
                 featureScope: featureScope,
@@ -371,5 +371,16 @@ private extension RUM.Configuration.VitalsFrequency {
         case .average:  return 0.5
         case .rare:     return 1
         }
+    }
+}
+
+extension RUMFeature: RUMFirstPartyHostsTracingDecisionProvider {
+    var areFirstPartyHostsTraced: Bool? {
+        guard let activeSession = monitor.scopes.activeSession,
+              let firstPartyHostsSampleRate = configuration.urlSessionTracking?.firstPartyHostsTracing?.sampleRate else {
+            return nil
+        }
+
+        return activeSession.sampler.combined(with: firstPartyHostsSampleRate).isSampled
     }
 }
