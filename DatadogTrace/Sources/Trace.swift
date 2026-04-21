@@ -48,6 +48,19 @@ public enum Trace {
         if configuration.statsComputationEnabled {
             let stats = ClientStatsFeature(core: core, configuration: configuration)
             try core.register(feature: stats)
+
+            trace.tracer.onSpanFinished = { [weak core] snapshot in
+                guard let core = core else {
+                    return
+                }
+                core.scope(for: ClientStatsFeature.self).eventWriteContext { context, writer in
+                    var resolved = snapshot
+                    if resolved.service.isEmpty {
+                        resolved.service = context.service
+                    }
+                    writer.write(value: resolved)
+                }
+            }
         }
 
         // If `URLSession` tracking is configured, register `URLSessionHandler` to enable distributed tracing:
