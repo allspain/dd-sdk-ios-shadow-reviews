@@ -192,10 +192,6 @@ internal final class DatadogTracer: OTTracer, OpenTelemetryApi.Tracer {
             }
         )
     }
-    /// Forwards a finished span's snapshot to the registered callback (if any).
-    internal func notifySpanFinished(snapshot: SpanSnapshot) {
-        onSpanFinished?(snapshot)
-    }
 
     // MARK: - OpenTelemetry
 
