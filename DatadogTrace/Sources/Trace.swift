@@ -49,6 +49,9 @@ public enum Trace {
             let stats = ClientStatsFeature(core: core, configuration: configuration)
             try core.register(feature: stats)
 
+            // Temporary: writes raw snapshots to the stats feature scope. A future PR will
+            // replace this with a StatsConcentrator that aggregates snapshots into time-bucketed
+            // stats payloads before writing. Until then, the uploaded data is not valid.
             trace.tracer.onSpanFinished = { [weak core] snapshot in
                 guard let core = core else {
                     return
