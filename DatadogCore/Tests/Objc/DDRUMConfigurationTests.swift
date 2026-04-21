@@ -31,6 +31,72 @@ class DDRUMConfigurationTests: XCTestCase {
         XCTAssertEqual(swift.telemetrySampleRate, 30)
     }
 
+    func testNetworkSettledResourcePredicateCustom() {
+        class ObjcPredicate: objc_NetworkSettledResourcePredicate {
+            func isInitialResource(from resourceParams: objc_TNSResourceParams) -> Bool { return true }
+        }
+        let predicate = ObjcPredicate()
+        objc.networkSettledResourcePredicate = predicate
+        XCTAssertIdentical(objc.networkSettledResourcePredicate, predicate)
+        XCTAssertTrue(swift.networkSettledResourcePredicate is NetworkSettledResourcePredicateBridge)
+    }
+
+    func testNetworkSettledResourcePredicateTimeBased() {
+        objc.networkSettledResourcePredicate = objc_TimeBasedTNSResourcePredicate(threshold: 0.5)
+        // Getter reconstructs the Obj-C wrapper from the stored Swift predicate
+        let returned = objc.networkSettledResourcePredicate as? objc_TimeBasedTNSResourcePredicate
+        XCTAssertNotNil(returned)
+        // Swift config holds the native TimeBasedTNSResourcePredicate for telemetry compatibility
+        let swiftPredicate = swift.networkSettledResourcePredicate as? TimeBasedTNSResourcePredicate
+        XCTAssertNotNil(swiftPredicate)
+        XCTAssertEqual(swiftPredicate?.threshold, 0.5)
+    }
+
+    func testNetworkSettledResourcePredicateResetToDefault() {
+        class ObjcPredicate: objc_NetworkSettledResourcePredicate {
+            func isInitialResource(from resourceParams: objc_TNSResourceParams) -> Bool { return true }
+        }
+        objc.networkSettledResourcePredicate = ObjcPredicate()
+        XCTAssertNotNil(objc.networkSettledResourcePredicate)
+
+        objc.networkSettledResourcePredicate = nil
+        XCTAssertTrue(objc.networkSettledResourcePredicate is objc_TimeBasedTNSResourcePredicate)
+        XCTAssertTrue(swift.networkSettledResourcePredicate is TimeBasedTNSResourcePredicate)
+    }
+
+    func testNextViewActionPredicateCustom() {
+        class ObjcPredicate: objc_NextViewActionPredicate {
+            func isLastAction(from actionParams: objc_INVActionParams) -> Bool { return true }
+        }
+        let predicate = ObjcPredicate()
+        objc.nextViewActionPredicate = predicate
+        XCTAssertIdentical(objc.nextViewActionPredicate, predicate)
+        XCTAssertTrue(swift.nextViewActionPredicate is NextViewActionPredicateBridge)
+    }
+
+    func testNextViewActionPredicateTimeBased() {
+        objc.nextViewActionPredicate = objc_TimeBasedINVActionPredicate(maxTimeToNextView: 5.0)
+        // Getter reconstructs the Obj-C wrapper from the stored Swift predicate
+        let returned = objc.nextViewActionPredicate as? objc_TimeBasedINVActionPredicate
+        XCTAssertNotNil(returned)
+        // Swift config holds the native TimeBasedINVActionPredicate for telemetry compatibility
+        let swiftPredicate = swift.nextViewActionPredicate as? TimeBasedINVActionPredicate
+        XCTAssertNotNil(swiftPredicate)
+        XCTAssertEqual(swiftPredicate?.maxTimeToNextView, 5.0)
+    }
+
+    func testNextViewActionPredicateDisable() {
+        class ObjcPredicate: objc_NextViewActionPredicate {
+            func isLastAction(from actionParams: objc_INVActionParams) -> Bool { return true }
+        }
+        objc.nextViewActionPredicate = ObjcPredicate()
+        XCTAssertNotNil(objc.nextViewActionPredicate)
+
+        objc.nextViewActionPredicate = nil
+        XCTAssertNil(objc.nextViewActionPredicate)
+        XCTAssertNil(swift.nextViewActionPredicate)
+    }
+
 #if !os(watchOS)
     func testUIKitViewsPredicate() {
         class ObjcPredicate: objc_UIKitRUMViewsPredicate {
