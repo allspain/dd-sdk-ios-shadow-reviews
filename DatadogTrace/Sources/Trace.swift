@@ -48,6 +48,22 @@ public enum Trace {
         if configuration.statsComputationEnabled {
             let stats = ClientStatsFeature(core: core, configuration: configuration)
             try core.register(feature: stats)
+
+            // Temporary: writes raw snapshots to the stats feature scope. A future PR will
+            // replace this with a StatsConcentrator that aggregates snapshots into time-bucketed
+            // stats payloads before writing. Until then, the uploaded data is not valid.
+            trace.tracer.onSpanFinished = { [weak core] snapshot in
+                guard let core = core else {
+                    return
+                }
+                core.scope(for: ClientStatsFeature.self).eventWriteContext { context, writer in
+                    var resolved = snapshot
+                    if resolved.service.isEmpty {
+                        resolved.service = context.service
+                    }
+                    writer.write(value: resolved)
+                }
+            }
         }
 
         // If `URLSession` tracking is configured, register `URLSessionHandler` to enable distributed tracing:
